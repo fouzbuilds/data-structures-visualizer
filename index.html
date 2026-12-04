@@ -152,6 +152,38 @@
   .verdict b{color:var(--green)}
   footer{padding:6px 26px 26px;color:var(--dim);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;max-width:1560px;margin:0 auto}
   kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--mut)}
+
+  /* ---------- responsive: tablets & phones ---------- */
+  @media(max-width:820px){
+    header.top{padding:13px 15px 4px}
+    .wrap{padding:8px 12px 22px}
+    .barsbox{height:262px}
+    #bars{gap:2px}
+    .bar{min-width:0}
+    .stagehead h2{font-size:18px}
+    .card{padding:13px}
+    footer{padding:4px 15px 20px}
+  }
+  @media(max-width:520px){
+    .logo h1{font-size:19px;letter-spacing:2.4px}
+    .logo p{font-size:10px}
+    .mark{width:40px;height:40px;font-size:16px;border-radius:11px}
+    header.top .chip{display:none}
+    .barsbox{height:224px}
+    #bars{gap:1px;inset:8px 8px 24px}
+    .bar .v{font-size:9px;top:-16px}
+    .stats{gap:8px}
+    .stat{padding:9px 11px}
+    .stat .n{font-size:19px}
+    table.bench{display:block;overflow-x:auto;white-space:nowrap;font-size:11.5px}
+    canvas.chart{height:208px}
+    .transport{gap:7px}
+    .transport .btn{padding:9px 10px}
+    .narr p{font-size:12.5px}
+    .tabs button{font-size:12px}
+    #ptrs{font-size:9px}
+    .legend{gap:9px;font-size:10.5px}
+  }
 </style>
 </head>
 <body>
@@ -915,7 +947,12 @@ $("benchBtn").onclick = () => {
   const winner = rows.reduce((m, r) => r.cmp < m.cmp ? r : m, rows[0]);
   const loser = rows.reduce((m, r) => r.cmp > m.cmp ? r : m, rows[0]);
   $("verdict").innerHTML = `On this dataset (${input.length} values, pattern: ${$("preset").value}), <b>${winner.name}</b> needed the fewest comparisons (${winner.cmp.toLocaleString()}), while <b style="color:var(--rose)">${loser.name}</b> needed the most (${loser.cmp.toLocaleString()}) — a ${Math.max(1, Math.round(loser.cmp / Math.max(1, winner.cmp)))}× difference on identical data. All runs verified sorted: ${rows.every(r => r.sortedOk) ? "yes ✔" : "check failed"}.`;
-  // horizontal bar chart of comparisons
+  lastBenchRows = rows;
+  drawBenchChart(rows);
+};
+
+let lastBenchRows = null;
+function drawBenchChart(rows){
   const { ctx, w, h } = setupCanvas($("benchChart"));
   ctx.clearRect(0, 0, w, h);
   const maxC = Math.max(...rows.map(r => r.cmp), 1);
@@ -979,7 +1016,7 @@ function plotGrowth(){
 }
 $("growthBtn").onclick = plotGrowth;
 let rszT = null;
-window.addEventListener("resize", () => { clearTimeout(rszT); rszT = setTimeout(plotGrowth, 250); });
+window.addEventListener("resize", () => { clearTimeout(rszT); rszT = setTimeout(() => { plotGrowth(); if (lastBenchRows) drawBenchChart(lastBenchRows); }, 250); });
 
 /* ---------------- Init ---------------- */
 S.data = genData("random", 28);

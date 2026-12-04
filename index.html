@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DS NEXUS — Data Structures Visualizer | Searching &amp; Sorting</title>
+<style>
+  :root{
+    --bg:#04060e; --panel:rgba(148,184,255,.055); --panel2:rgba(148,184,255,.09);
+    --line:rgba(148,184,255,.16); --txt:#e8eefc; --mut:#8fa3c8; --dim:#5b6c8f;
+    --cyan:#22d3ee; --violet:#a78bfa; --amber:#fbbf24; --rose:#fb7185;
+    --green:#34d399; --pink:#e879f9; --mono:Consolas,"Cascadia Code","Courier New",monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+  /* animated aurora background */
+  .aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;background:
+    radial-gradient(1100px 550px at 85% -10%,rgba(167,139,250,.20),transparent 60%),
+    radial-gradient(900px 500px at -10% 110%,rgba(34,211,238,.16),transparent 60%),
+    radial-gradient(700px 400px at 50% 120%,rgba(232,121,249,.08),transparent 60%),var(--bg)}
+  .aurora::before{content:"";position:absolute;inset:-40%;
+    background:conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(34,211,238,.05) 40deg,transparent 90deg,rgba(167,139,250,.05) 160deg,transparent 210deg,rgba(52,211,153,.04) 300deg,transparent 360deg);
+    animation:spin 46s linear infinite}
+  .aurora::after{content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(148,184,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(148,184,255,.045) 1px,transparent 1px);
+    background-size:44px 44px;mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 75%)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(34,211,238,.0)}50%{box-shadow:0 0 22px 2px rgba(34,211,238,.35)}}
+
+  header.top{display:flex;align-items:center;gap:16px;padding:16px 26px 6px;flex-wrap:wrap;animation:rise .5s ease both}
+  .logo{display:flex;align-items:center;gap:13px}
+  .mark{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:19px;color:#04060e;
+    background:linear-gradient(135deg,var(--cyan),var(--violet));box-shadow:0 6px 24px rgba(34,211,238,.35)}
+  .logo h1{font-size:23px;letter-spacing:3.5px;font-weight:800}
+  .logo h1 span{background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .logo p{font-size:11.5px;color:var(--mut);letter-spacing:.6px;margin-top:1px}
+  .top .sp{flex:1}
+  .chip{font-size:11px;color:var(--mut);border:1px solid var(--line);background:var(--panel);padding:6px 11px;border-radius:99px;letter-spacing:.4px}
+  .chip b{color:var(--txt)}
+  .tgl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);cursor:pointer;user-select:none}
+  .tgl input{accent-color:var(--cyan);width:16px;height:16px;cursor:pointer}
+
+  .wrap{max-width:1560px;margin:0 auto;padding:10px 22px 30px}
+  .grid{display:grid;grid-template-columns:288px 1fr 348px;gap:16px;align-items:start}
+  @media(max-width:1180px){.grid{grid-template-columns:250px 1fr}.rail-r{grid-column:1/-1}}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(14px);animation:rise .55s ease both}
+  .card h3{font-size:11px;letter-spacing:2.2px;color:var(--mut);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .card h3::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* mode tabs */
+  .tabs{display:flex;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
+  .tabs button{flex:1;border:0;background:transparent;color:var(--mut);font:600 13px var(--sans);padding:9px 4px;border-radius:9px;cursor:pointer;transition:.25s}
+  .tabs button.on{background:linear-gradient(135deg,rgba(34,211,238,.25),rgba(167,139,250,.25));color:#fff;box-shadow:inset 0 0 0 1px rgba(34,211,238,.4)}
+
+  .algo{display:block;width:100%;text-align:left;border:1px solid var(--line);background:rgba(0,0,0,.22);color:var(--txt);
+    padding:11px 13px;border-radius:13px;margin-bottom:9px;cursor:pointer;transition:.22s;font-family:var(--sans)}
+  .algo:hover{transform:translateX(4px);border-color:rgba(34,211,238,.5)}
+  .algo.on{border-color:var(--cyan);background:linear-gradient(120deg,rgba(34,211,238,.16),rgba(167,139,250,.12));animation:pulseGlow 2.6s infinite}
+  .algo .nm{font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;align-items:center}
+  .algo .nm i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--cyan);border:1px solid rgba(34,211,238,.4);padding:2px 7px;border-radius:99px}
+  .algo .ds{font-size:11.5px;color:var(--mut);margin-top:3px;line-height:1.45}
+
+  label.f{display:block;font-size:11px;letter-spacing:1.4px;color:var(--mut);text-transform:uppercase;margin:14px 0 7px}
+  label.f:first-of-type{margin-top:2px}
+  input[type=range]{width:100%;accent-color:var(--cyan);cursor:pointer}
+  .rv{font-family:var(--mono);font-size:11.5px;color:var(--cyan);float:right;letter-spacing:0}
+  select,input[type=text],input[type=number]{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--txt);
+    border-radius:10px;padding:9px 11px;font:13px var(--sans);outline:none}
+  select:focus,input:focus{border-color:var(--cyan)}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:600 13px var(--sans);
+    padding:10px 14px;border-radius:11px;cursor:pointer;transition:.2s}
+  .btn:hover{border-color:var(--cyan);transform:translateY(-1px)}
+  .btn:active{transform:none}
+  .btn.primary{background:linear-gradient(135deg,var(--cyan),var(--violet));color:#04060e;border:0;font-weight:800}
+  .btn.warn{border-color:rgba(251,191,36,.5);color:var(--amber)}
+  .btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+  .row{display:flex;gap:9px}.row>*{flex:1}
+  .hint{font-size:11px;color:var(--dim);line-height:1.5;margin-top:7px}
+  .err{font-size:11.5px;color:var(--rose);min-height:15px;margin-top:5px}
+
+  /* stage */
+  .stage{padding:18px 18px 12px}
+  .stagehead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .stagehead h2{font-size:21px;font-weight:800;letter-spacing:.4px}
+  .stagehead .tag{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid rgba(34,211,238,.4);padding:3px 9px;border-radius:99px}
+  .stagehead .about{flex-basis:100%;font-size:12.5px;color:var(--mut);line-height:1.55}
+  .barsbox{position:relative;height:342px;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(0,0,0,.5))}
+  .barsbox::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(148,184,255,.05) 1px,transparent 1px);background-size:100% 25%}
+  #bars{position:absolute;inset:10px 12px 26px;display:flex;align-items:flex-end;gap:3px}
+  .bar{flex:1;border-radius:5px 5px 2px 2px;position:relative;transition:height .28s cubic-bezier(.4,0,.2,1),background .18s,box-shadow .18s;min-width:4px}
+  .bar .v{position:absolute;left:50%;transform:translateX(-50%);top:-19px;font:600 10.5px var(--mono);color:var(--mut);white-space:nowrap}
+  .bar.cmp{background:linear-gradient(180deg,#fde68a,var(--amber))!important;box-shadow:0 0 16px rgba(251,191,36,.55)}
+  .bar.cmp .v{color:var(--amber)}
+  .bar.swp{background:linear-gradient(180deg,#fda4af,var(--rose))!important;box-shadow:0 0 16px rgba(251,113,133,.55)}
+  .bar.swp .v{color:var(--rose)}
+  .bar.piv{background:linear-gradient(180deg,#f0abfc,var(--pink))!important;box-shadow:0 0 18px rgba(232,121,249,.6)}
+  .bar.piv .v{color:var(--pink)}
+  .bar.min{background:linear-gradient(180deg,#67e8f9,var(--cyan))!important;box-shadow:0 0 16px rgba(34,211,238,.6)}
+  .bar.min .v{color:var(--cyan)}
+  .bar.fnd{background:linear-gradient(180deg,#6ee7b7,var(--green))!important;box-shadow:0 0 22px rgba(52,211,153,.75)}
+  .bar.fnd .v{color:var(--green)}
+  .bar.done{background:linear-gradient(180deg,#6ee7b7,#059669)!important}
+  .bar.dim{opacity:.22}
+  #ptrs{position:absolute;left:12px;right:12px;bottom:3px;height:20px;font:600 10.5px var(--mono);color:var(--cyan)}
+  #ptrs span{position:absolute;transform:translateX(-50%);white-space:nowrap;transition:left .25s}
+  .narr{display:flex;gap:11px;align-items:flex-start;margin-top:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:52px}
+  .narr .dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);margin-top:5px;flex:none;box-shadow:0 0 10px var(--cyan)}
+  .narr p{font-size:13.5px;line-height:1.55}
+  .narr p b{color:var(--cyan)}
+  .transport{display:flex;align-items:center;gap:9px;margin-top:13px;flex-wrap:wrap}
+  .transport .btn{padding:10px 13px}
+  .transport .play{width:52px;font-size:16px}
+  #scrub{flex:1;min-width:130px}
+  .stepct{font-family:var(--mono);font-size:11.5px;color:var(--mut);white-space:nowrap}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:11px;font-size:11px;color:var(--mut)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* right rail */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:13px;padding:11px 13px}
+  .stat .k{font-size:10px;letter-spacing:1.6px;color:var(--mut);text-transform:uppercase}
+  .stat .n{font:700 23px var(--mono);margin-top:3px;background:linear-gradient(90deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat .n.rose{background:linear-gradient(90deg,#fff,var(--rose));-webkit-background-clip:text;background-clip:text}
+  .stat .n.grn{background:linear-gradient(90deg,#fff,var(--green));-webkit-background-clip:text;background-clip:text}
+  table.cx{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.cx td,table.cx th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+  table.cx th{color:var(--mut);font-weight:600;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+  table.cx td.mono{font-family:var(--mono);color:var(--cyan);white-space:nowrap}
+  .codebox{background:#03040a;border:1px solid var(--line);border-radius:13px;padding:12px 0;font-family:var(--mono);font-size:12.3px;line-height:1.85;overflow-x:auto}
+  .codebox .ln{padding:0 14px 0 0;white-space:pre;color:#a9bce0;display:flex;transition:background .15s}
+  .codebox .ln .no{width:34px;flex:none;text-align:right;margin-right:13px;color:#3d4c6b;user-select:none}
+  .codebox .ln.act{background:linear-gradient(90deg,rgba(34,211,238,.20),rgba(167,139,250,.10));color:#fff;box-shadow:inset 3px 0 0 var(--cyan)}
+  .codebox .ln.act .no{color:var(--cyan)}
+
+  /* compare lab */
+  .lab{margin-top:16px}
+  .labgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:980px){.labgrid{grid-template-columns:1fr}}
+  canvas.chart{width:100%;height:250px;display:block}
+  table.bench{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.bench td,table.bench th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+  table.bench td:first-child,table.bench th:first-child{text-align:left;font-weight:600}
+  table.bench th{color:var(--mut);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+  table.bench td.mono{font-family:var(--mono)}
+  table.bench tr.best td{color:var(--green)}
+  .verdict{margin-top:11px;font-size:13px;line-height:1.6;color:var(--mut)}
+  .verdict b{color:var(--green)}
+  footer{padding:6px 26px 26px;color:var(--dim);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;max-width:1560px;margin:0 auto}
+  kbd{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<header class="top">
+  <div class="logo">
+    <div class="mark">&lt;/&gt;</div>
+    <div>
+      <h1>DS <span>NEXUS</span></h1>
+      <p>GUI-BASED DATA STRUCTURES PROJECT · INTERACTIVE SEARCHING &amp; SORTING LAB</p>
+    </div>
+  </div>
+  <div class="sp"></div>
+  <div class="chip">Engine: <b>Step-Tracer v2</b></div>
+  <div class="chip">Algorithms: <b>8</b></div>
+  <label class="tgl"><input type="checkbox" id="soundTgl"> Sound FX</label>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+
+    <!-- LEFT RAIL -->
+    <div class="rail-l">
+      <div class="card">
+        <div class="tabs">
+          <button id="tabSort" class="on">⇅ Sorting</button>
+          <button id="tabSearch">⌕ Searching</button>
+        </div>
+        <div id="algoList"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Dataset Studio</h3>
+        <label class="f">Preset pattern</label>
+        <select id="preset">
+          <option value="random">Random</option>
+          <option value="nearly">Nearly Sorted</option>
+          <option value="reversed">Reversed (worst case)</option>
+          <option value="sorted">Already Sorted (best case)</option>
+          <option value="fewunique">Few Unique Values</option>
+          <option value="mountain">Mountain / Organ Pipe</option>
+        </select>
+        <label class="f">Array size <span class="rv" id="sizeVal">28</span></label>
+        <input type="range" id="size" min="6" max="60" value="28">
+        <label class="f">Custom data (comma separated)</label>
+        <input type="text" id="custom" placeholder="e.g. 42, 7, 19, 73, 5, 58">
+        <div class="err" id="customErr"></div>
+        <div class="row" style="margin-top:9px">
+          <button class="btn" id="applyCustom">Apply Data</button>
+          <button class="btn" id="shuffleBtn">⤨ Shuffle</button>
+        </div>
+        <div id="searchBox" style="display:none">
+          <label class="f">Search target</label>
+          <input type="number" id="target" placeholder="value to find">
+          <p class="hint">Binary Search needs sorted data — the array is auto-sorted for it and the run is traced on the sorted copy.</p>
+        </div>
+        <label class="f">Playback speed <span class="rv" id="speedVal">14 steps/s</span></label>
+        <input type="range" id="speed" min="1" max="60" value="14">
+        <p class="hint">Keys: <kbd>Space</kbd> play/pause · <kbd>←</kbd><kbd>→</kbd> step · <kbd>R</kbd> reset</p>
+      </div>
+    </div>
+
+    <!-- STAGE -->
+    <div class="card stage">
+      <div class="stagehead">
+        <h2 id="algoName">Bubble Sort</h2>
+        <span class="tag" id="algoTag">O(n²) average</span>
+        <p class="about" id="algoAbout"></p>
+      </div>
+      <div class="barsbox">
+        <div id="bars"></div>
+        <div id="ptrs"></div>
+      </div>
+      <div class="narr"><div class="dot"></div><p id="narrText">Press <b>Run</b> to trace the algorithm step by step.</p></div>
+      <div class="transport">
+        <button class="btn" id="backBtn" title="Step back">⏮</button>
+        <button class="btn primary play" id="playBtn" title="Play / pause">▶</button>
+        <button class="btn" id="fwdBtn" title="Step forward">⏭</button>
+        <button class="btn warn" id="resetBtn">↺ Reset</button>
+        <input type="range" id="scrub" min="0" max="0" value="0">
+        <span class="stepct" id="stepCt">Step 0 / 0</span>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--amber)"></i>Comparing</span>
+        <span><i style="background:var(--rose)"></i>Swap / Write</span>
+        <span><i style="background:var(--pink)"></i>Pivot</span>
+        <span><i style="background:var(--cyan)"></i>Current min / key</span>
+        <span><i style="background:var(--green)"></i>Sorted / Found</span>
+        <span><i style="background:#334155"></i>Out of active range</span>
+      </div>
+    </div>
+
+    <!-- RIGHT RAIL -->
+    <div class="rail-r">
+      <div class="card">
+        <h3>Live Telemetry</h3>
+        <div class="stats">
+          <div class="stat"><div class="k">Comparisons</div><div class="n" id="stCmp">0</div></div>
+          <div class="stat"><div class="k">Swaps / Writes</div><div class="n rose" id="stSwp">0</div></div>
+          <div class="stat"><div class="k">Execution Time</div><div class="n grn" id="stTime">—</div></div>
+          <div class="stat"><div class="k">Array Accesses</div><div class="n" id="stAcc">0</div></div>
+        </div>
+        <p class="hint" id="timeNote">Execution time is measured on a pure run of the algorithm over the same data (no animation overhead).</p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Complexity Card</h3>
+        <table class="cx">
+          <tr><th>Case</th><th>Time</th></tr>
+          <tr><td>Best case</td><td class="mono" id="cxBest">—</td></tr>
+          <tr><td>Average case</td><td class="mono" id="cxAvg">—</td></tr>
+          <tr><td>Worst case</td><td class="mono" id="cxWorst">—</td></tr>
+          <tr><td>Space</td><td class="mono" id="cxSpace">—</td></tr>
+          <tr><td>Stable</td><td class="mono" id="cxStable">—</td></tr>
+          <tr><td>In-place</td><td class="mono" id="cxPlace">—</td></tr>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Code Tracer</h3>
+        <div class="codebox" id="codeBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE LAB -->
+  <div class="card lab">
+    <h3>⚗ Compare Lab — Benchmark &amp; Big-O Growth</h3>
+    <div class="row" style="max-width:560px;margin-bottom:14px">
+      <button class="btn primary" id="benchBtn">▶ Run Benchmark on Current Data</button>
+      <button class="btn" id="growthBtn">↻ Re-plot Growth Chart</button>
+    </div>
+    <div class="labgrid">
+      <div>
+        <canvas class="chart" id="benchChart"></canvas>
+        <div class="verdict" id="verdict">Run the benchmark to race all six sorting algorithms on the exact same dataset. Comparisons and swaps are counted by the same engine that drives the animation — no estimates.</div>
+      </div>
+      <div>
+        <table class="bench">
+          <thead><tr><th>Algorithm</th><th>Comparisons</th><th>Swaps/Writes</th><th>Time (ms)</th></tr></thead>
+          <tbody id="benchBody"><tr><td colspan="4" style="text-align:center;color:var(--dim)">No benchmark yet</td></tr></tbody>
+        </table>
+        <canvas class="chart" id="growthChart" style="margin-top:14px"></canvas>
+        <p class="hint">Growth chart: measured comparisons as input size doubles (n = 10 → 320). Quadratic algorithms curve steeply upward; n·log n algorithms stay almost flat — this is Big-O you can see.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>DS NEXUS · GUI-Based Data Structures Project — Searching &amp; Sorting Algorithms</span>
+  <span>Developed by <b style="color:var(--mut)">Muhammad Fouz Khan</b> · BS Artificial Intelligence · University of Layyah</span>
+</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   DS NEXUS — Step-Tracer Engine
+   Every algorithm is a GENERATOR that yields events.
+   Two consumers share the exact same code:
+     1) Tracer  -> builds animation snapshots (array + highlights
+                   + code line + narration + running counters)
+     2) Counter -> pure benchmark run (counts + timing only)
+   ============================================================ */
+
+const ALGOS = {
+  /* ------------------------- SORTING ------------------------- */
+  bubble: {
+    mode:"sort", name:"Bubble Sort", tag:"O(n²) average",
+    best:"O(n)", avg:"O(n²)", worst:"O(n²)", space:"O(1)", stable:"Yes", inplace:"Yes",
+    about:"Repeatedly steps through the list, compares adjacent elements and swaps them if they are in the wrong order. After each pass the largest unsorted value “bubbles up” to its final position. This build uses the early-exit optimisation: a pass with zero swaps proves the array is sorted.",
+    code:[
+      "function bubbleSort(a) {",
+      "  for (let i = 0; i < n - 1; i++) {",
+      "    let swapped = false;",
+      "    for (let j = 0; j < n - 1 - i; j++) {",
+      "      if (a[j] > a[j + 1]) {",
+      "        swap(a, j, j + 1);",
+      "        swapped = true;",
+      "      }",
+      "    }",
+      "    markSorted(n - 1 - i);",
+      "    if (!swapped) break;",
+      "  }",
+      "}"
+    ],
+    *gen(a){
+      const n = a.length;
+      for (let i = 0; i < n - 1; i++){
+        let swapped = false;
+        yield {t:"line", line:2, note:`Pass ${i+1}: bubble the largest of the first ${n-i} values to position ${n-1-i}.`};
+        for (let j = 0; j < n - 1 - i; j++){
+          const c = a[j] > a[j + 1];
+          yield {t:"cmp", i:j, j:j+1, line:4, res:c, note:`Compare a[${j}]=${a[j]} with a[${j+1}]=${a[j+1]} — is ${a[j]} > ${a[j+1]}? ${c ? "Yes." : "No — already in order."}`};
+          if (c){
+            yield {t:"swap", i:j, j:j+1, line:5, note:`Yes — swap them. ${a[j+1]} moves left, ${a[j]} moves right.`};
+            [a[j], a[j+1]] = [a[j+1], a[j]];
+            swapped = true;
+          }
+        }
+        yield {t:"mark", i:n-1-i, line:9, note:`Position ${n-1-i} now holds its final value ${a[n-1-i]}.`};
+        if (!swapped){ yield {t:"line", line:10, note:"A full pass with no swaps — the array is already sorted. Early exit."}; break; }
+      }
+    }
+  },
+
+  selection: {
+    mode:"sort", name:"Selection Sort", tag:"O(n²) always",
+    best:"O(n²)", avg:"O(n²)", worst:"O(n²)", space:"O(1)", stable:"No", inplace:"Yes",
+    about:"Divides the array into a sorted part (left) and an unsorted part (right). Each round scans the whole unsorted part to find the minimum, then swaps it into place. It always performs the same number of comparisons, but very few swaps — at most n−1.",
+    code:[
+      "function selectionSort(a) {",
+      "  for (let i = 0; i < n - 1; i++) {",
+      "    let min = i;",
+      "    for (let j = i + 1; j < n; j++) {",
+      "      if (a[j] < a[min]) min = j;",
+      "    }",
+      "    if (min !== i) swap(a, i, min);",
+      "    markSorted(i);",
+      "  }",
+      "}"
+    ],
+    *gen(a){
+      const n = a.length;
+      for (let i = 0; i < n - 1; i++){
+        let min = i;
+        yield {t:"min", i:min, line:2, note:`Round ${i+1}: assume a[${i}]=${a[i]} is the minimum of the unsorted part. Now scan for anything smaller.`};
+        for (let j = i + 1; j < n; j++){
+          const c = a[j] < a[min];
+          yield {t:"cmp", i:j, j:min, line:4, res:c, note:`Compare a[${j}]=${a[j]} with current minimum a[${min}]=${a[min]}. ${c ? "Smaller!" : "Not smaller."}`};
+          if (c){ min = j; yield {t:"min", i:min, line:4, note:`${a[j]} is smaller — new minimum is a[${min}]=${a[min]}.`}; }
+        }
+        if (min !== i){
+          yield {t:"swap", i:i, j:min, line:6, note:`Swap the minimum ${a[min]} into position ${i}.`};
+          [a[i], a[min]] = [a[min], a[i]];
+        } else {
+          yield {t:"line", line:6, note:`a[${i}] was already the minimum — no swap needed.`};
+        }
+        yield {t:"mark", i:i, line:7, note:`Position ${i} is final: ${a[i]}.`};
+      }
+      yield {t:"mark", i:n-1, line:9, note:"The last remaining element is automatically in place."};
+    }
+  },
+
+  insertion: {
+    mode:"sort", name:"Insertion Sort", tag:"O(n²) average",
+    best:"O(n)", avg:"O(n²)", worst:"O(n²)", space:"O(1)", stable:"Yes", inplace:"Yes",
+    about:"Builds the sorted array one element at a time, the way you sort playing cards in your hand: take the next card (the key), shift every larger card one step right, and drop the key into the gap. Extremely fast on nearly-sorted data — its best case is linear.",
+    code:[
+      "function insertionSort(a) {",
+      "  for (let i = 1; i < n; i++) {",
+      "    let key = a[i];",
+      "    let j = i - 1;",
+      "    while (j >= 0 && a[j] > key) {",
+      "      a[j + 1] = a[j];   // shift right",
+      "      j--;",
+      "    }",
+      "    a[j + 1] = key;     // insert",
+      "  }",
+      "}"
+    ],
+    *gen(a){
+      const n = a.length;
+      yield {t:"line", line:0, note:"A single element is trivially sorted. Now insert each following element into the sorted part on its left."};
+      for (let i = 1; i < n; i++){
+        const key = a[i];
+        yield {t:"min", i:i, line:2, note:`Take key = a[${i}] = ${key}. Shift larger elements right until its slot is found.`};
+        let j = i - 1;
+        while (j >= 0){
+          const c = a[j] > key;
+          yield {t:"cmp", i:j, j:j+1, line:4, res:c, note:`Is a[${j}]=${a[j]} greater than the key ${key}? ${c ? "Yes." : "No — the key belongs right after it."}`};
+          if (!c) break;
+          yield {t:"write", i:j+1, value:a[j], line:5, note:`Yes — shift ${a[j]} one position right.`};
+          a[j+1] = a[j];
+          j--;
+        }
+        a[j+1] = key;
+        yield {t:"write", i:j+1, value:key, line:8, note:`Insert the key ${key} at position ${j+1}. The first ${i+1} elements are now sorted relative to each other.`};
+      }
+    }
+  },
+
+  merge: {
+    mode:"sort", name:"Merge Sort", tag:"O(n log n) always",
+    best:"O(n log n)", avg:"O(n log n)", worst:"O(n log n)", space:"O(n)", stable:"Yes", inplace:"No",
+    about:"The classic divide-and-conquer sort: split the array in half recursively until every piece has one element, then merge the pieces back together in order. Guaranteed O(n log n) in every case — the price is O(n) extra memory for the merge buffers.",
+    code:[
+      "function mergeSort(a, l, r) {",
+      "  if (l >= r) return;",
+      "  const m = Math.floor((l + r) / 2);",
+      "  mergeSort(a, l, m);",
+      "  mergeSort(a, m + 1, r);",
+      "  merge(a, l, m, r);",
+      "}",
+      "function merge(a, l, m, r) {",
+      "  // L = a[l..m], R = a[m+1..r]",
+      "  while (L and R not empty)",
+      "    write smaller front into a[k];",
+      "  write the leftovers;",
+      "}"
+    ],
+    *gen(a){
+      yield* mergeRec(a, 0, a.length - 1);
+      function* mergeRec(a, l, r){
+        yield {t:"range", l, r, line:0, note:`mergeSort on range [${l} … ${r}] (values ${a.slice(l, r+1).join(", ")}).`};
+        if (l >= r){ yield {t:"line", line:1, note:`Range [${l} … ${r}] has one element — already sorted.`}; return; }
+        const m = Math.floor((l + r) / 2);
+        yield {t:"line", line:2, note:`Split at mid = ${m}: left [${l} … ${m}], right [${m+1} … ${r}].`};
+        yield* mergeRec(a, l, m);
+        yield* mergeRec(a, m + 1, r);
+        yield {t:"range", l, r, line:5, note:`Now merge the two sorted halves [${l} … ${m}] and [${m+1} … ${r}].`};
+        const L = a.slice(l, m + 1), R = a.slice(m + 1, r + 1);
+        let i = 0, j = 0, k = l;
+        while (i < L.length && j < R.length){
+          const c = L[i] <= R[j];
+          yield {t:"cmp", i:l+i, j:m+1+j, line:9, res:c, note:`Compare fronts: L=${L[i]} vs R=${R[j]} — take the smaller (${c ? L[i] : R[j]}).`};
+          if (c){ a[k] = L[i]; yield {t:"write", i:k, value:L[i], line:10, note:`Write ${L[i]} into position ${k}.`}; i++; }
+          else  { a[k] = R[j]; yield {t:"write", i:k, value:R[j], line:10, note:`Write ${R[j]} into position ${k}.`}; j++; }
+          k++;
+        }
+        while (i < L.length){ a[k] = L[i]; yield {t:"write", i:k, value:L[i], line:11, note:`Right half exhausted — copy leftover ${L[i]} to position ${k}.`}; i++; k++; }
+        while (j < R.length){ a[k] = R[j]; yield {t:"write", i:k, value:R[j], line:11, note:`Left half exhausted — copy leftover ${R[j]} to position ${k}.`}; j++; k++; }
+        yield {t:"range", l, r, line:12, note:`Range [${l} … ${r}] is now merged and sorted: ${a.slice(l, r+1).join(", ")}.`};
+      }
+    }
+  },
+
+  quick: {
+    mode:"sort", name:"Quick Sort", tag:"O(n log n) average",
+    best:"O(n log n)", avg:"O(n log n)", worst:"O(n²)", space:"O(log n)", stable:"No", inplace:"Yes",
+    about:"Pick a pivot, then partition: every value smaller than the pivot is swapped to its left, every larger value stays right. The pivot lands in its final position, and the two sides are sorted recursively. Usually the fastest general-purpose sort in practice — but a bad pivot sequence degrades it to O(n²).",
+    code:[
+      "function quickSort(a, lo, hi) {",
+      "  if (lo >= hi) return;",
+      "  const p = partition(a, lo, hi);",
+      "  quickSort(a, lo, p - 1);",
+      "  quickSort(a, p + 1, hi);",
+      "}",
+      "function partition(a, lo, hi) {",
+      "  const pivot = a[hi];",
+      "  let i = lo;",
+      "  for (let j = lo; j < hi; j++)",
+      "    if (a[j] < pivot) { swap(a, i, j); i++; }",
+      "  swap(a, i, hi);",
+      "  return i;",
+      "}"
+    ],
+    *gen(a){
+      yield* qs(a, 0, a.length - 1);
+      function* qs(a, lo, hi){
+        if (lo > hi) return;
+        if (lo === hi){ yield {t:"mark", i:lo, line:1, note:`Single element at ${lo} — final position.`}; return; }
+        yield {t:"range", l:lo, r:hi, line:0, note:`quickSort on range [${lo} … ${hi}].`};
+        const pivot = a[hi];
+        yield {t:"pivot", i:hi, line:7, note:`Pivot = a[${hi}] = ${pivot} (last element of the range). Goal: everything smaller moves left of it.`};
+        let i = lo;
+        for (let j = lo; j < hi; j++){
+          const c = a[j] < pivot;
+          yield {t:"cmp", i:j, j:hi, line:10, res:c, note:`Is a[${j}]=${a[j]} smaller than the pivot ${pivot}? ${c ? "Yes." : "No — it stays on the right side."}`};
+          if (c){
+            if (i !== j){ yield {t:"swap", i:i, j:j, line:10, note:`Yes — swap ${a[j]} into the “small” zone at position ${i}.`}; [a[i], a[j]] = [a[j], a[i]]; }
+            else yield {t:"line", line:10, note:`Yes — and it is already in the “small” zone.`};
+            i++;
+          }
+        }
+        if (i !== hi){ yield {t:"swap", i:i, j:hi, line:11, note:`Place the pivot ${pivot} at position ${i} — everything left of it is smaller, everything right is larger.`}; [a[i], a[hi]] = [a[hi], a[i]]; }
+        yield {t:"mark", i:i, line:11, note:`Pivot ${a[i]} is in its FINAL position ${i}.`};
+        yield* qs(a, lo, i - 1);
+        yield* qs(a, i + 1, hi);
+      }
+    }
+  },
+
+  heap: {
+    mode:"sort", name:"Heap Sort", tag:"O(n log n) always",
+    best:"O(n log n)", avg:"O(n log n)", worst:"O(n log n)", space:"O(1)", stable:"No", inplace:"Yes",
+    about:"Turns the array into a max-heap — a binary tree stored in the array where every parent is ≥ its children, so the maximum sits at index 0. Repeatedly swap that maximum to the end and restore the heap on the shrinking remainder. Guaranteed O(n log n) with O(1) extra space.",
+    code:[
+      "function heapSort(a) {",
+      "  for (let i = n/2 - 1; i >= 0; i--)",
+      "    heapify(a, i, n);        // build max-heap",
+      "  for (let end = n - 1; end > 0; end--) {",
+      "    swap(a, 0, end);         // max -> end",
+      "    heapify(a, 0, end);      // restore heap",
+      "  }",
+      "}",
+      "function heapify(a, i, size) {",
+      "  let largest = i, l = 2i+1, r = 2i+2;",
+      "  if (l < size && a[l] > a[largest]) largest = l;",
+      "  if (r < size && a[r] > a[largest]) largest = r;",
+      "  if (largest !== i) { swap(a, i, largest);",
+      "                       heapify(a, largest, size); }",
+      "}"
+    ],
+    *gen(a){
+      const n = a.length;
+      function* heapify(a, i, size){
+        let largest = i; const l = 2*i + 1, r = 2*i + 2;
+        yield {t:"min", i:i, line:9, note:`Heapify at node ${i} (value ${a[i]}); children are ${l < size ? a[l] : "—"} and ${r < size ? a[r] : "—"}.`};
+        if (l < size){
+          const c = a[l] > a[largest];
+          yield {t:"cmp", i:l, j:largest, line:10, res:c, note:`Is left child a[${l}]=${a[l]} greater than a[${largest}]=${a[largest]}? ${c ? "Yes." : "No."}`};
+          if (c) largest = l;
+        }
+        if (r < size){
+          const c = a[r] > a[largest];
+          yield {t:"cmp", i:r, j:largest, line:11, res:c, note:`Is right child a[${r}]=${a[r]} greater than a[${largest}]=${a[largest]}? ${c ? "Yes." : "No."}`};
+          if (c) largest = r;
+        }
+        if (largest !== i){
+          yield {t:"swap", i:i, j:largest, line:12, note:`Swap ${a[i]} down with the larger child ${a[largest]}.`};
+          [a[i], a[largest]] = [a[largest], a[i]];
+          yield* heapify(a, largest, size);
+        }
+      }
+      yield {t:"line", line:1, note:"Phase 1 — build a max-heap: heapify every parent from the last one up to the root."};
+      for (let i = Math.floor(n/2) - 1; i >= 0; i--) yield* heapify(a, i, n);
+      yield {t:"line", line:3, note:`Heap built — the maximum ${a[0]} sits at index 0. Phase 2: repeatedly move it to the end.`};
+      for (let end = n - 1; end > 0; end--){
+        yield {t:"swap", i:0, j:end, line:4, note:`Swap the maximum ${a[0]} to position ${end}.`};
+        [a[0], a[end]] = [a[end], a[0]];
+        yield {t:"mark", i:end, line:4, note:`Position ${end} is final.`};
+        yield* heapify(a, 0, end);
+      }
+      yield {t:"mark", i:0, line:7, note:"Position 0 is final — heap sort complete."};
+    }
+  },
+
+  /* ------------------------- SEARCHING ------------------------- */
+  linear: {
+    mode:"search", name:"Linear Search", tag:"O(n) average",
+    best:"O(1)", avg:"O(n)", worst:"O(n)", space:"O(1)", stable:"—", inplace:"—",
+    about:"The simplest search: examine elements one by one from the start until the target is found or the array ends. Works on any array — sorted or not — but on average it must inspect half the elements.",
+    code:[
+      "function linearSearch(a, target) {",
+      "  for (let i = 0; i < n; i++) {",
+      "    if (a[i] === target)",
+      "      return i;        // found",
+      "  }",
+      "  return -1;           // not found",
+      "}"
+    ],
+    *gen(a, target){
+      for (let i = 0; i < a.length; i++){
+        const c = a[i] === target;
+        yield {t:"cmp", i:i, j:i, line:2, res:c, note:`Check a[${i}] = ${a[i]} — is it the target ${target}? ${c ? "YES!" : "No."}`};
+        if (c){ yield {t:"found", i:i, line:3, note:`FOUND — target ${target} is at index ${i}, after ${i+1} comparison(s).`}; return; }
+        yield {t:"dim", i:i, line:1, note:`No. a[${i}] is eliminated; move to the next element.`};
+      }
+      yield {t:"line", line:5, note:`NOT FOUND — every element was checked; ${target} is not in the array. Return −1.`};
+    }
+  },
+
+  binary: {
+    mode:"search", name:"Binary Search", tag:"O(log n)",
+    best:"O(1)", avg:"O(log n)", worst:"O(log n)", space:"O(1)", stable:"—", inplace:"—",
+    about:"Requires a SORTED array. Probe the middle element: if it is too small, the target can only be in the right half; if too big, only in the left half. Every probe discards half of the remaining data — a million elements need at most 20 probes.",
+    code:[
+      "function binarySearch(a, target) {",
+      "  let lo = 0, hi = n - 1;",
+      "  while (lo <= hi) {",
+      "    const mid = Math.floor((lo + hi) / 2);",
+      "    if (a[mid] === target) return mid;",
+      "    else if (a[mid] < target) lo = mid + 1;",
+      "    else hi = mid - 1;",
+      "  }",
+      "  return -1;           // not found",
+      "}"
+    ],
+    *gen(a, target){
+      let lo = 0, hi = a.length - 1, probes = 0;
+      yield {t:"ptrs", lo, hi, mid:-1, line:1, note:`Search window: indices [${lo} … ${hi}] in the sorted array.`};
+      while (lo <= hi){
+        const mid = Math.floor((lo + hi) / 2);
+        probes++;
+        yield {t:"ptrs", lo, hi, mid, line:3, note:`Probe ${probes}: mid = (${lo} + ${hi}) / 2 = ${mid}. The window has ${hi-lo+1} candidates.`};
+        const c = a[mid] === target;
+        yield {t:"cmp", i:mid, j:mid, line:4, res:c, note:`Is a[${mid}] = ${a[mid]} equal to the target ${target}? ${c ? "YES!" : "No."}`};
+        if (c){ yield {t:"found", i:mid, line:4, note:`FOUND — target ${target} is at index ${mid}, after only ${probes} probe(s). Linear search could have needed up to ${a.length}.`}; return; }
+        if (a[mid] < target){
+          yield {t:"ptrs", lo, hi, mid, line:5, note:`a[${mid}]=${a[mid]} < ${target} — the target can only be in the RIGHT half. Discard ${mid-lo+1} element(s).`};
+          lo = mid + 1;
+        } else {
+          yield {t:"ptrs", lo, hi, mid, line:6, note:`a[${mid}]=${a[mid]} > ${target} — the target can only be in the LEFT half. Discard ${hi-mid+1} element(s).`};
+          hi = mid - 1;
+        }
+      }
+      yield {t:"line", line:8, note:`NOT FOUND — the window emptied (lo > hi); ${target} is not in the array. Return −1.`};
+    }
+  }
+};
+const SORT_KEYS = ["bubble","selection","insertion","merge","quick","heap"];
+const SEARCH_KEYS = ["linear","binary"];
+
+/* ---------------- Tracer: generator -> snapshots ---------------- */
+function traceRun(key, input, target){
+  const algo = ALGOS[key];
+  const a = input.slice();
+  const steps = [];
+  const sorted = new Set(), dimmed = new Set();
+  let cmp = 0, swp = 0, acc = 0, range = null, ptrs = null;
+  const push = (note, line, marks) => steps.push({
+    arr: a.slice(), marks: marks || {}, sorted: new Set(sorted), dimmed: new Set(dimmed),
+    line: line == null ? -1 : line, note: note || "", cmp, swp, acc,
+    range: range ? range.slice() : null, ptrs: ptrs ? Object.assign({}, ptrs) : null
+  });
+  push(`Starting ${algo.name} on ${a.length} values: [${a.join(", ")}]${algo.mode === "search" ? ` — searching for ${target}.` : "."}`, -1, {});
+  for (const ev of ALGOS[key].gen(a, target)){
+    switch (ev.t){
+      case "cmp":   cmp++; acc += 2; push(ev.note, ev.line, {[ev.i]:"cmp", [ev.j]:"cmp"}); break;
+      case "swap":  swp++; acc += 4; push(ev.note, ev.line, {[ev.i]:"swp", [ev.j]:"swp"}); break;
+      case "write": swp++; acc += 1; push(ev.note, ev.line, {[ev.i]:"swp"}); break;
+      case "mark":  sorted.add(ev.i); push(ev.note, ev.line, {[ev.i]:"done"}); break;
+      case "min":   push(ev.note, ev.line, {[ev.i]:"min"}); break;
+      case "pivot": push(ev.note, ev.line, {[ev.i]:"piv"}); break;
+      case "range": range = [ev.l, ev.r]; push(ev.note, ev.line, {}); break;
+      case "ptrs":  ptrs = {lo: ev.lo, hi: ev.hi, mid: ev.mid}; push(ev.note, ev.line, ev.mid >= 0 ? {[ev.mid]:"min"} : {}); break;
+      case "dim":   dimmed.add(ev.i); push(ev.note, ev.line, {}); break;
+      case "found": push(ev.note, ev.line, {[ev.i]:"fnd"}); break;
+      default:      push(ev.note, ev.line, {});
+    }
+  }
+  if (algo.mode === "sort"){
+    for (let i = 0; i < a.length; i++) sorted.add(i);
+    push(`✔ SORTED — final array: [${a.join(", ")}]. Totals: ${cmp} comparisons, ${swp} swaps/writes.`, -1, {});
+  }
+  return steps;
+}
+
+/* ---------------- Counter: pure benchmark run ---------------- */
+function countRun(key, input, target){
+  const a = input.slice();
+  let cmp = 0, swp = 0;
+  const t0 = performance.now();
+  for (const ev of ALGOS[key].gen(a, target)){
+    if (ev.t === "cmp") cmp++;
+    else if (ev.t === "swap" || ev.t === "write") swp++;
+  }
+  const ms = performance.now() - t0;
+  let ok = true;
+  for (let i = 1; i < a.length; i++) if (a[i] < a[i-1]) { ok = false; break; }
+  return { cmp, swp, ms, sortedOk: ok, result: a };
+}
+
+/* ---------------- State ---------------- */
+const $ = id => document.getElementById(id);
+const S = { mode: "sort", algo: "bubble", data: [], maxV: 100, target: null };
+const P = { steps: [], idx: 0, timer: null, playing: false };
+
+function mulberry32(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function genData(preset, n){
+  const rnd = Math.random, out = [];
+  if (preset === "fewunique"){ const vals = [20, 40, 60, 80]; for (let i = 0; i < n; i++) out.push(vals[Math.floor(rnd()*4)]); return out; }
+  if (preset === "sorted" || preset === "reversed" || preset === "nearly" || preset === "mountain"){
+    for (let i = 0; i < n; i++) out.push(Math.round(8 + (92 * i) / Math.max(1, n - 1)));
+    if (preset === "reversed") out.reverse();
+    if (preset === "nearly"){ const swaps = Math.max(1, Math.floor(n / 6)); for (let s = 0; s < swaps; s++){ const i = Math.floor(rnd()*n), j = Math.floor(rnd()*n); [out[i], out[j]] = [out[j], out[i]]; } }
+    if (preset === "mountain"){ const half = Math.ceil(n / 2); const m = []; for (let i = 0; i < half; i++) m.push(Math.round(8 + (92 * i) / Math.max(1, half - 1))); const down = m.slice(0, n - half).reverse(); return m.concat(down).slice(0, n); }
+    return out;
+  }
+  for (let i = 0; i < n; i++) out.push(8 + Math.floor(rnd() * 93));
+  return out;
+}
+
+/* ---------------- Rendering ---------------- */
+const barsEl = $("bars"), ptrsEl = $("ptrs");
+function buildBars(n){
+  barsEl.innerHTML = "";
+  for (let i = 0; i < n; i++){
+    const d = document.createElement("div");
+    d.className = "bar";
+    d.innerHTML = `<span class="v"></span>`;
+    barsEl.appendChild(d);
+  }
+}
+function barColor(v){ const h = 192 + (v / S.maxV) * 82; return `linear-gradient(180deg,hsl(${h},95%,72%),hsl(${h},85%,46%))`; }
+
+let audioCtx = null;
+function beep(v, kind){
+  if (!$("soundTgl").checked) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine";
+    o.frequency.value = 190 + (v / S.maxV) * 620 + (kind === "swp" ? 90 : 0);
+    g.gain.setValueAtTime(0.055, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.1);
+  }catch(e){ /* audio unavailable */ }
+}
+
+function render(){
+  const s = P.steps[P.idx];
+  if (!s) return;
+  const kids = barsEl.children, n = s.arr.length;
+  for (let i = 0; i < n; i++){
+    const b = kids[i], v = s.arr[i];
+    b.style.height = Math.max(3, (v / S.maxV) * 100) + "%";
+    b.style.background = barColor(v);
+    b.querySelector(".v").textContent = n <= 40 ? v : "";
+    let cls = "bar";
+    if (s.marks[i]) cls += " " + s.marks[i];
+    else if (s.sorted.has(i)) cls += " done";
+    const outOfRange = (s.range && (i < s.range[0] || i > s.range[1])) ||
+                       (s.ptrs && s.ptrs.lo != null && (i < s.ptrs.lo || i > s.ptrs.hi)) ||
+                       s.dimmed.has(i);
+    if (outOfRange && !s.marks[i]) cls += " dim";
+    b.className = cls;
+  }
+  ptrsEl.innerHTML = "";
+  if (s.ptrs && s.ptrs.lo != null){
+    const put = (idx, label, color) => {
+      if (idx == null || idx < 0) return;
+      const sp = document.createElement("span");
+      sp.style.left = ((idx + 0.5) / n * 100) + "%";
+      sp.style.color = color;
+      sp.textContent = label;
+      ptrsEl.appendChild(sp);
+    };
+    put(s.ptrs.lo, "▲ lo", "#22d3ee");
+    put(s.ptrs.mid, "▲ mid", "#e879f9");
+    put(s.ptrs.hi, "▲ hi", "#a78bfa");
+  }
+  $("narrText").innerHTML = s.note.replace(/</g, "&lt;");
+  $("stCmp").textContent = s.cmp;
+  $("stSwp").textContent = s.swp;
+  $("stAcc").textContent = s.acc;
+  $("stepCt").textContent = `Step ${P.idx} / ${P.steps.length - 1}`;
+  $("scrub").max = P.steps.length - 1;
+  $("scrub").value = P.idx;
+  const lines = $("codeBox").children;
+  for (let i = 0; i < lines.length; i++) lines[i].classList.toggle("act", i === s.line);
+  if (s.line >= 0 && lines[s.line]) lines[s.line].scrollIntoView({ block: "nearest" });
+  const mk = Object.keys(s.marks)[0];
+  if (mk !== undefined && P.playing) beep(s.arr[mk], s.marks[mk]);
+}
+
+/* ---------------- Player ---------------- */
+function stopPlay(){ P.playing = false; if (P.timer) clearInterval(P.timer); P.timer = null; $("playBtn").textContent = "▶"; }
+function play(){
+  if (P.idx >= P.steps.length - 1) P.idx = 0;
+  P.playing = true; $("playBtn").textContent = "⏸";
+  const iv = Math.max(16, Math.round(1000 / parseInt($("speed").value, 10)));
+  P.timer = setInterval(() => {
+    if (P.idx >= P.steps.length - 1){ stopPlay(); render(); return; }
+    P.idx++; render();
+  }, iv);
+}
+$("playBtn").onclick = () => P.playing ? stopPlay() : play();
+$("fwdBtn").onclick = () => { stopPlay(); if (P.idx < P.steps.length - 1) P.idx++; render(); };
+$("backBtn").onclick = () => { stopPlay(); if (P.idx > 0) P.idx--; render(); };
+$("resetBtn").onclick = () => { stopPlay(); P.idx = 0; render(); };
+$("scrub").oninput = e => { stopPlay(); P.idx = parseInt(e.target.value, 10); render(); };
+$("speed").oninput = e => { $("speedVal").textContent = `${e.target.value} steps/s`; if (P.playing){ stopPlay(); play(); } };
+document.addEventListener("keydown", e => {
+  const tag = (e.target.tagName || "").toUpperCase();
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (e.code === "Space"){ e.preventDefault(); P.playing ? stopPlay() : play(); }
+  else if (e.key === "ArrowRight") $("fwdBtn").click();
+  else if (e.key === "ArrowLeft") $("backBtn").click();
+  else if (e.key === "r" || e.key === "R") $("resetBtn").click();
+});
+
+/* ---------------- Build a run ---------------- */
+function currentInput(){
+  if (S.algo === "binary") return S.data.slice().sort((x, y) => x - y);
+  return S.data.slice();
+}
+function currentTarget(){
+  const v = parseInt($("target").value, 10);
+  if (!Number.isNaN(v)) return v;
+  return S.data[Math.floor(S.data.length / 2)];
+}
+function buildRun(){
+  stopPlay();
+  const algo = ALGOS[S.algo];
+  const input = currentInput();
+  S.maxV = Math.max(...input, 10);
+  S.target = algo.mode === "search" ? currentTarget() : null;
+  if (algo.mode === "search" && $("target").value === "") $("target").value = S.target;
+  P.steps = traceRun(S.algo, input, S.target);
+  P.idx = 0;
+  buildBars(input.length);
+  const pure = countRun(S.algo, input, S.target);
+  $("stTime").textContent = pure.ms < 0.01 ? "<0.01 ms" : pure.ms.toFixed(2) + " ms";
+  $("algoName").textContent = algo.name;
+  $("algoTag").textContent = algo.tag;
+  $("algoAbout").textContent = algo.about + (S.algo === "binary" ? " (This run uses an auto-sorted copy of your data.)" : "");
+  $("cxBest").textContent = algo.best; $("cxAvg").textContent = algo.avg;
+  $("cxWorst").textContent = algo.worst; $("cxSpace").textContent = algo.space;
+  $("cxStable").textContent = algo.stable; $("cxPlace").textContent = algo.inplace;
+  $("codeBox").innerHTML = algo.code.map((ln, i) =>
+    `<div class="ln"><span class="no">${i + 1}</span><span>${ln.replace(/</g, "&lt;")}</span></div>`).join("");
+  render();
+}
+
+/* ---------------- Left rail ---------------- */
+function renderAlgoList(){
+  const keys = S.mode === "sort" ? SORT_KEYS : SEARCH_KEYS;
+  $("algoList").innerHTML = "";
+  keys.forEach(k => {
+    const a = ALGOS[k], b = document.createElement("button");
+    b.className = "algo" + (k === S.algo ? " on" : "");
+    b.innerHTML = `<span class="nm">${a.name}<i>${a.avg}</i></span><span class="ds">${a.about.split(".")[0]}.</span>`;
+    b.onclick = () => { S.algo = k; renderAlgoList(); buildRun(); };
+    $("algoList").appendChild(b);
+  });
+  $("searchBox").style.display = S.mode === "search" ? "block" : "none";
+}
+$("tabSort").onclick = () => { S.mode = "sort"; S.algo = "bubble"; $("tabSort").classList.add("on"); $("tabSearch").classList.remove("on"); renderAlgoList(); buildRun(); };
+$("tabSearch").onclick = () => { S.mode = "search"; S.algo = "linear"; $("tabSearch").classList.add("on"); $("tabSort").classList.remove("on"); renderAlgoList(); buildRun(); };
+
+function refreshData(fromPreset){
+  const n = parseInt($("size").value, 10);
+  $("sizeVal").textContent = n;
+  S.data = genData($("preset").value, n);
+  if (fromPreset) $("custom").value = S.data.join(", ");
+  buildRun();
+}
+$("size").oninput = () => refreshData(false);
+$("preset").onchange = () => refreshData(true);
+$("shuffleBtn").onclick = () => { $("preset").value = "random"; refreshData(true); };
+$("target").onchange = () => { if (S.mode === "search") buildRun(); };
+$("applyCustom").onclick = () => {
+  const raw = $("custom").value.trim();
+  const parts = raw.split(/[,\s]+/).filter(x => x.length);
+  const nums = parts.map(Number);
+  if (!nums.length || nums.some(x => Number.isNaN(x) || x < 1 || x > 999)){
+    $("customErr").textContent = "Enter numbers between 1 and 999, separated by commas.";
+    return;
+  }
+  if (nums.length < 4 || nums.length > 60){
+    $("customErr").textContent = "Keep the dataset between 4 and 60 values.";
+    return;
+  }
+  $("customErr").textContent = "";
+  S.data = nums;
+  $("size").value = nums.length; $("sizeVal").textContent = nums.length;
+  buildRun();
+};
+
+/* ---------------- Compare Lab ---------------- */
+function setupCanvas(cv){
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+const ALGO_COLORS = { bubble:"#fb7185", selection:"#fbbf24", insertion:"#34d399", merge:"#22d3ee", quick:"#e879f9", heap:"#a78bfa" };
+
+$("benchBtn").onclick = () => {
+  const input = S.data.slice();
+  const rows = SORT_KEYS.map(k => ({ key: k, name: ALGOS[k].name, ...countRun(k, input) }));
+  const bestCmp = Math.min(...rows.map(r => r.cmp));
+  $("benchBody").innerHTML = rows.map(r =>
+    `<tr class="${r.cmp === bestCmp ? "best" : ""}"><td>${r.name}</td><td class="mono">${r.cmp.toLocaleString()}</td><td class="mono">${r.swp.toLocaleString()}</td><td class="mono">${r.ms < 0.01 ? "<0.01" : r.ms.toFixed(2)}</td></tr>`).join("");
+  const winner = rows.reduce((m, r) => r.cmp < m.cmp ? r : m, rows[0]);
+  const loser = rows.reduce((m, r) => r.cmp > m.cmp ? r : m, rows[0]);
+  $("verdict").innerHTML = `On this dataset (${input.length} values, pattern: ${$("preset").value}), <b>${winner.name}</b> needed the fewest comparisons (${winner.cmp.toLocaleString()}), while <b style="color:var(--rose)">${loser.name}</b> needed the most (${loser.cmp.toLocaleString()}) — a ${Math.max(1, Math.round(loser.cmp / Math.max(1, winner.cmp)))}× difference on identical data. All runs verified sorted: ${rows.every(r => r.sortedOk) ? "yes ✔" : "check failed"}.`;
+  // horizontal bar chart of comparisons
+  const { ctx, w, h } = setupCanvas($("benchChart"));
+  ctx.clearRect(0, 0, w, h);
+  const maxC = Math.max(...rows.map(r => r.cmp), 1);
+  const bh = 24, gap = 13, x0 = 108, x1 = w - 76;
+  ctx.font = "11.5px Segoe UI"; ctx.textBaseline = "middle";
+  rows.forEach((r, i) => {
+    const y = 14 + i * (bh + gap);
+    ctx.fillStyle = "#8fa3c8"; ctx.textAlign = "right";
+    ctx.fillText(r.name.replace(" Sort", ""), x0 - 8, y + bh / 2);
+    ctx.fillStyle = "rgba(148,184,255,.10)";
+    ctx.fillRect(x0, y, x1 - x0, bh);
+    ctx.fillStyle = ALGO_COLORS[r.key];
+    ctx.fillRect(x0, y, Math.max(3, (r.cmp / maxC) * (x1 - x0)), bh);
+    ctx.fillStyle = "#e8eefc"; ctx.textAlign = "left";
+    ctx.fillText(r.cmp.toLocaleString(), x0 + Math.max(3, (r.cmp / maxC) * (x1 - x0)) + 8, y + bh / 2);
+  });
+  ctx.fillStyle = "#5b6c8f"; ctx.textAlign = "left";
+  ctx.fillText("Comparisons per algorithm — same dataset, same engine", x0, h - 8);
+};
+
+function plotGrowth(){
+  const sizes = [10, 20, 40, 80, 160, 320];
+  const series = {};
+  SORT_KEYS.forEach(k => series[k] = []);
+  sizes.forEach(n => {
+    const rnd = mulberry32(1234567);
+    const data = Array.from({ length: n }, () => 8 + Math.floor(rnd() * 93));
+    SORT_KEYS.forEach(k => series[k].push(countRun(k, data).cmp));
+  });
+  const { ctx, w, h } = setupCanvas($("growthChart"));
+  ctx.clearRect(0, 0, w, h);
+  const padL = 56, padR = 12, padT = 26, padB = 26;
+  const iw = w - padL - padR, ih = h - padT - padB;
+  const maxLog = Math.log2(Math.max(...SORT_KEYS.flatMap(k => series[k])) * 1.25);
+  const X = i => padL + (i / (sizes.length - 1)) * iw;
+  const Y = v => padT + ih - (Math.log2(Math.max(1, v)) / maxLog) * ih;
+  ctx.strokeStyle = "rgba(148,184,255,.14)"; ctx.fillStyle = "#5b6c8f"; ctx.font = "10.5px Consolas"; ctx.textAlign = "right";
+  for (let p = 0; p <= Math.ceil(maxLog); p += 2){
+    const y = padT + ih - (p / maxLog) * ih;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(String(Math.pow(2, p)), padL - 6, y + 3);
+  }
+  ctx.textAlign = "center";
+  sizes.forEach((n, i) => ctx.fillText("n=" + n, X(i), h - 8));
+  ctx.fillStyle = "#8fa3c8"; ctx.font = "600 11px Segoe UI"; ctx.textAlign = "left";
+  ctx.fillText("Measured comparisons vs input size (log₂ scale)", padL, 14);
+  SORT_KEYS.forEach(k => {
+    ctx.strokeStyle = ALGO_COLORS[k]; ctx.lineWidth = 2; ctx.beginPath();
+    series[k].forEach((v, i) => { const x = X(i), y = Y(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke();
+    ctx.fillStyle = ALGO_COLORS[k];
+    series[k].forEach((v, i) => { ctx.beginPath(); ctx.arc(X(i), Y(v), 3, 0, 7); ctx.fill(); });
+  });
+  // legend
+  ctx.font = "10.5px Segoe UI"; let lx = padL + 8;
+  SORT_KEYS.forEach(k => {
+    ctx.fillStyle = ALGO_COLORS[k]; ctx.fillRect(lx, 20, 10, 10);
+    ctx.fillStyle = "#c6d4f2"; ctx.fillText(ALGOS[k].name.replace(" Sort", ""), lx + 14, 29);
+    lx += 14 + ctx.measureText(ALGOS[k].name.replace(" Sort", "")).width + 16;
+  });
+}
+$("growthBtn").onclick = plotGrowth;
+let rszT = null;
+window.addEventListener("resize", () => { clearTimeout(rszT); rszT = setTimeout(plotGrowth, 250); });
+
+/* ---------------- Init ---------------- */
+S.data = genData("random", 28);
+$("custom").value = S.data.join(", ");
+renderAlgoList();
+buildRun();
+plotGrowth();
+</script>
+</body>
+</html>

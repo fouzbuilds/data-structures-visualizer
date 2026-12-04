@@ -787,7 +787,6 @@ function render(){
   $("scrub").value = P.idx;
   const lines = $("codeBox").children;
   for (let i = 0; i < lines.length; i++) lines[i].classList.toggle("act", i === s.line);
-  if (s.line >= 0 && lines[s.line]) lines[s.line].scrollIntoView({ block: "nearest" });
   const mk = Object.keys(s.marks)[0];
   if (mk !== undefined && P.playing) beep(s.arr[mk], s.marks[mk]);
 }
